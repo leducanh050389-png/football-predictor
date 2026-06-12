@@ -108,19 +108,27 @@ async function fetchText(url, options = {}) {
       signal: controller.signal
     });
     if (!resp.ok) throw new Error(`HTTP ${resp.status} - ${url}`);
-    const buffer = await resp.arrayBuffer();
-    let text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
-    if (/charset=["']?\s*(?:gb2312|gbk|gb_2312|big5)/i.test(text)) {
-      const charset = /charset=["']?\s*(gb2312|gbk|gb_2312|big5)/i.exec(text)?.[1] || 'gbk';
-      try {
-        text = new TextDecoder(charset.toLowerCase() === 'gb_2312' ? 'gbk' : charset).decode(buffer);
-      } catch {
-        text = new TextDecoder('gbk').decode(buffer);
-      }
-    }
-    return text;
+    return decodeHtmlBuffer(await resp.arrayBuffer());
   } finally {
     clearTimeout(timer);
+  }
+}
+
+function replacementCount(text) {
+  return (String(text || '').match(/\uFFFD/g) || []).length;
+}
+
+function decodeHtmlBuffer(buffer) {
+  const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+  const utf8Bad = replacementCount(utf8);
+  if (utf8Bad === 0) return utf8;
+
+  const charset = /charset=["']?\s*(gb2312|gbk|gb_2312|big5)/i.exec(utf8)?.[1] || 'gbk';
+  try {
+    const legacy = new TextDecoder(charset.toLowerCase() === 'gb_2312' ? 'gbk' : charset).decode(buffer);
+    return replacementCount(legacy) <= utf8Bad ? legacy : utf8;
+  } catch {
+    return utf8;
   }
 }
 
@@ -174,6 +182,7 @@ function toJson(value) {
 
 export {
   decodeEntities,
+  decodeHtmlBuffer,
   extractAttrs,
   extractCells,
   extractLinks,

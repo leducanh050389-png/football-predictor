@@ -29,6 +29,32 @@ function stripTags(html) {
   return decodeEntities(String(html || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 }
 
+const TEAM_ALIASES = new Map([
+  ['美国', 'United States USA USMNT'],
+  ['巴拉圭', 'Paraguay'],
+  ['加拿大', 'Canada'],
+  ['波黑', 'Bosnia Herzegovina'],
+  ['韩国', 'South Korea'],
+  ['捷克', 'Czech Republic'],
+  ['阿根廷', 'Argentina'],
+  ['法国', 'France'],
+  ['英格兰', 'England'],
+  ['德国', 'Germany'],
+  ['巴西', 'Brazil'],
+  ['西班牙', 'Spain'],
+  ['葡萄牙', 'Portugal'],
+  ['荷兰', 'Netherlands'],
+  ['意大利', 'Italy'],
+  ['日本', 'Japan'],
+  ['墨西哥', 'Mexico'],
+  ['乌拉圭', 'Uruguay']
+]);
+
+function searchName(name) {
+  const n = String(name || '').trim();
+  return [n, TEAM_ALIASES.get(n)].filter(Boolean).join(' ');
+}
+
 function uddg(href) {
   try {
     const m = href.match(/[?&]uddg=([^&]+)/);
@@ -58,7 +84,7 @@ async function searchTavily(query, apiKey) {
   const data = await resp.json();
   const results = (data.results || []).map(r => ({
     title: r.title || '',
-    snippet: r.content || r.snippet || '',
+    snippet: String(r.content || r.snippet || '').slice(0, 900),
     url: r.url || '',
     source: 'tavily'
   }));
@@ -151,10 +177,12 @@ async function gatherMatchIntel({ home, away, league, tavilyApiKey } = {}) {
   const l = String(league || '').trim();
   if (!h || !a) return { ok: false, gathered: [], errors: ['Missing team names'] };
 
+  const hs = searchName(h);
+  const as = searchName(a);
   const queries = [
-    `${h} ${a} ${l} injury lineup news`,
-    `${h} vs ${a} prediction team news`,
-    `${h} ${a} 伤停 阵容 新闻`
+    `${hs} ${as} ${l} injury lineup news`,
+    `${hs} vs ${as} prediction team news`,
+    `${h} ${a} ${l} 伤停 阵容 新闻`
   ].filter(Boolean);
 
   const gathered = [];

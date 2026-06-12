@@ -8,13 +8,26 @@ import { resolveMatch } from './resolve_match.mjs';
 import { parseArgs, toJson } from './lib/common.mjs';
 import { getTavilyApiKey } from './lib/env.mjs';
 
+function isBadName(value) {
+  const s = String(value || '').trim();
+  if (!s) return true;
+  if (/[�]/.test(s)) return true;
+  return /缇庡浗|宸存媺|鍦�|鐩|婢|鏄�|鏃|鍗|涓|瀹/.test(s);
+}
+
+function pickText(preferred, fallback) {
+  if (!isBadName(preferred)) return preferred;
+  if (!isBadName(fallback)) return fallback;
+  return preferred || fallback || '';
+}
+
 function pickMatchInfo(matchId, data, resolvedMatch) {
   const mi = data.analysis?.matchInfo || {};
   return {
     id: String(matchId),
-    league: mi.league || resolvedMatch?.league || '',
-    home: mi.home || resolvedMatch?.home || '',
-    away: mi.away || resolvedMatch?.away || '',
+    league: pickText(resolvedMatch?.league, mi.league),
+    home: pickText(resolvedMatch?.home, mi.home),
+    away: pickText(resolvedMatch?.away, mi.away),
     time: mi.time || resolvedMatch?.time || '',
     venue: mi.venue || '',
     weather: [mi.weather, mi.temperature].filter(Boolean).join(' ')

@@ -366,21 +366,20 @@ export class DataCollector {
 
     if (!resp.ok) throw new Error(`HTTP ${resp.status} - ${url}`);
 
-    const buffer = await resp.arrayBuffer();
+    return this._decodeHtmlBuffer(await resp.arrayBuffer());
+  }
 
-    // 先 UTF-8 解码，检查 meta charset
-    let text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
-
-    // 如果 meta 指定了 GBK/GB2312，重新解码
-    if (/charset=["']?\s*(?:gb2312|gbk|gb_2312)/i.test(text)) {
-      try {
-        text = new TextDecoder('gbk').decode(buffer);
-      } catch (e) {
-        console.warn('GBK decode failed, using UTF-8');
-      }
+  _decodeHtmlBuffer(buffer) {
+    const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+    const utf8Bad = (utf8.match(/\uFFFD/g) || []).length;
+    if (utf8Bad === 0) return utf8;
+    try {
+      const gbk = new TextDecoder('gbk').decode(buffer);
+      const gbkBad = (gbk.match(/\uFFFD/g) || []).length;
+      return gbkBad <= utf8Bad ? gbk : utf8;
+    } catch {
+      return utf8;
     }
-
-    return text;
   }
 }
 
