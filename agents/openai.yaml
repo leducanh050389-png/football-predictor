@@ -1,0 +1,6 @@
+version: "1.0"
+name: "football-predictor"
+display_name: "Football Predictor"
+short_description: "Professional A-vs-B analysis with Titan007 data."
+default_prompt: "Use $football-predictor when a user asks for professional analysis of Team A vs Team B, especially with Chinese team names, Titan007 or 球探网 odds, or a match ID, then prepare Hermes LLM context."
+license: "MIT"
